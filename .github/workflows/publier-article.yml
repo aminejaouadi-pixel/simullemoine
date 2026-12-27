@@ -1,0 +1,38 @@
+name: Publication hebdomadaire d'un article SEO
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'   # Chaque lundi à 8h00 UTC (9h ou 10h heure Paris)
+  workflow_dispatch:       # Permet aussi de lancer manuellement en 1 clic
+
+permissions:
+  contents: write
+
+jobs:
+  generer-et-publier:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer le SDK Anthropic
+        run: pip install anthropic
+
+      - name: Générer et intégrer le nouvel article
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/generer_article.py
+
+      - name: Publier les changements sur GitHub (déclenche le déploiement auto)
+        run: |
+          git config user.name "SimulLemoine Bot"
+          git config user.email "bot@simullemoine.fr"
+          git add .
+          git commit -m "feat(blog): nouvel article SEO hebdomadaire"
+          git push
