@@ -59,11 +59,27 @@ article_html = f"""<!DOCTYPE html>
   <title>{article["title"]} | SimulLemoine</title>
   <meta name="description" content="{article["meta_description"]}">
   <link rel="canonical" href="https://simullemoine.fr{slug}.html">
-  <link rel="stylesheet" href="../style.css">
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; line-height: 1.75; color: #1e293b; max-width: 800px; margin: 0 auto; padding: 20px; background: #f8fafc; }}
+    header {{ padding: 15px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 30px; }}
+    header a {{ text-decoration: none; color: #0f766e; font-weight: 700; }}
+    .article-container {{ background: white; padding: 36px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }}
+    .badge {{ background: #ccfbf1; color: #0f766e; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-right: 8px; }}
+    .article-meta {{ color: #64748b; font-size: 0.9rem; margin-bottom: 16px; }}
+    h1 {{ color: #0f172a; line-height: 1.25; margin-bottom: 24px; font-size: 2rem; }}
+    h2 {{ color: #0f172a; margin-top: 32px; font-size: 1.4rem; }}
+    h3 {{ color: #1e293b; margin-top: 24px; }}
+    table {{ width: 100%; border-collapse: collapse; margin: 24px 0; }}
+    th, td {{ border: 1px solid #cbd5e1; padding: 12px; text-align: left; }}
+    th {{ background: #f1f5f9; font-weight: 600; }}
+    .cta-box {{ background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px; padding: 28px; margin-top: 40px; text-align: center; }}
+    .btn-primary {{ display: inline-block; background: #0f766e; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 12px; }}
+    footer {{ text-align: center; margin-top: 40px; color: #64748b; font-size: 0.9rem; }}
+  </style>
 </head>
 <body>
   <header>
-    <nav><a href="/">SimulLemoine</a> — <a href="/blog.html">Blog</a></nav>
+    <nav><a href="/">SimulLemoine.fr</a> — <a href="/blog.html">Tous les guides</a></nav>
   </header>
   <main class="article-container">
     <div class="article-meta">
@@ -82,7 +98,7 @@ article_html = f"""<!DOCTYPE html>
     </div>
   </main>
   <footer>
-    <p>© {today.year} SimulLemoine — <a href="/mentions-legales.html">Mentions légales</a></p>
+    <p>© {today.year} SimulLemoine — <a href="/">Accueil</a></p>
   </footer>
 </body>
 </html>"""
@@ -120,4 +136,3 @@ if os.path.exists("sitemap.xml"):
         f.write(sitemap)
 
 print(f"Article généré : {article_path}")
-
