@@ -24,7 +24,7 @@ Articles déjà publiés (ne pas répéter ces sujets) :
 
 Choisis un sujet portant UNIQUEMENT sur l'assurance de prêt immobilier (assurance emprunteur) : loi Lemoine, changement d'assurance, refus de la banque, garanties, coût, questionnaire de santé, indépendants, primo-accédants. Génère un article complet prêt à publier. N'invente aucun chiffre, loi ou date ; présente les exemples chiffrés comme des hypothèses.
 
-Réponds UNIQUEMENT en JSON valide avec cette structure exacte :
+Enregistre l'article avec l'outil publier_article, en respectant ces indications :
 {{
   "slug": "titre-en-minuscules-sans-accents-avec-tirets-{today.year}",
   "title": "Titre accrocheur et optimisé SEO (max 65 caractères)",
@@ -35,16 +35,33 @@ Réponds UNIQUEMENT en JSON valide avec cette structure exacte :
   "html_body": "Contenu complet de l'article en HTML sémantique (balises <h2>, <h3>, <p>, <ul>, <li>, <table>, <strong>) d'environ 900-1200 mots, avec exemples chiffrés concrets, tableaux comparatifs, et 1-2 liens naturels vers https://simullemoine.fr"
 }}"""
 
+# Réponse structurée : l'API renvoie directement un dictionnaire, sans JSON à décoder
+champs = ["slug", "title", "meta_description", "category", "read_time", "excerpt", "html_body"]
+
 msg = client.messages.create(
     model="claude-sonnet-4-6",
     max_tokens=8000,
+    tools=[{
+        "name": "publier_article",
+        "description": "Enregistre l'article à publier.",
+        "input_schema": {
+            "type": "object",
+            "properties": {c: {"type": "string"} for c in champs},
+            "required": champs,
+        },
+    }],
+    tool_choice={"type": "tool", "name": "publier_article"},
     messages=[{"role": "user", "content": prompt}]
 )
 
-raw = msg.content[0].text.strip()
-raw = re.sub(r'^```json\s*', '', raw)
-raw = re.sub(r'\s*```$', '', raw)
-article = json.loads(raw)
+if msg.stop_reason == "max_tokens":
+    raise SystemExit("Article trop long, rien n'a été publié.")
+
+article = next(bloc.input for bloc in msg.content if bloc.type == "tool_use")
+
+manquants = [c for c in champs if not article.get(c)]
+if manquants:
+    raise SystemExit(f"Champs manquants, rien n'a été publié : {manquants}")
 
 # 3. Créer le fichier HTML de l'article
 slug = article["slug"]
