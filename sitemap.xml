@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://sitemaps.org">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://simullemoine.fr</loc>
-    <priority>1.0</priority>
+    <loc>https://simullemoine.fr/</loc>
   </url>
   <url>
-    <loc>https://simullemoine.fr</loc>
-    <priority>0.8</priority>
+    <loc>https://simullemoine.fr/blog</loc>
   </url>
   <url>
-    <loc>https://simullemoine.frlmnp-2026-reforme-amortissements-impot-plus-value.html</loc>
+    <loc>https://simullemoine.fr/blog/lmnp-2026-reforme-amortissements-impot-plus-value.html</loc>
     <lastmod>2026-12-27</lastmod>
-    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://simullemoine.fr/blog/refus-banque-changement-assurance-pret-que-faire-2026.html</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://simullemoine.fr/blog/sci-is-ou-ir-quel-regime-fiscal-choisir-2026.html</loc>
+    <lastmod>2026-12-27</lastmod>
   </url>
 </urlset>
