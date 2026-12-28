@@ -1,4 +1,4 @@
-import os, json, re, datetime
+import os, json, re, datetime, glob
 import anthropic
 
 client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
@@ -17,19 +17,19 @@ mois_fr = ["janvier","février","mars","avril","mai","juin",
 date_fr = f"{today.day} {mois_fr[today.month-1]} {today.year}"
 
 prompt = f"""Tu es un expert en patrimoine, immobilier et fiscalité française.
-Tu rédiges des articles SEO de haute qualité pour le blog de simullemoine.fr (un simulateur gratuit d'investissement immobilier : LMNP, SCI IS/IR, Pinel, Denormandie, déficit foncier, assurance-vie, PER, ETF).
+Tu rédiges des articles SEO de haute qualité pour le blog de simullemoine.fr (un simulateur gratuit d'économies sur l'assurance de prêt immobilier grâce à la loi Lemoine).
 
 Articles déjà publiés (ne pas répéter ces sujets) :
 {existing_str}
 
-Choisis un sujet d'actualité ou très recherché sur Google en France en {today.year} lié à l'investissement immobilier ou au patrimoine personnel, et génère un article complet prêt à publier.
+Choisis un sujet portant UNIQUEMENT sur l'assurance de prêt immobilier (assurance emprunteur) : loi Lemoine, changement d'assurance, refus de la banque, garanties, coût, questionnaire de santé, indépendants, primo-accédants. Génère un article complet prêt à publier. N'invente aucun chiffre, loi ou date ; présente les exemples chiffrés comme des hypothèses.
 
 Réponds UNIQUEMENT en JSON valide avec cette structure exacte :
 {{
   "slug": "titre-en-minuscules-sans-accents-avec-tirets-{today.year}",
   "title": "Titre accrocheur et optimisé SEO (max 65 caractères)",
   "meta_description": "Meta description engageante 150-155 caractères avec mot-clé principal",
-  "category": "Fiscalité | Immobilier | Épargne | Stratégie",
+  "category": "Loi Lemoine | Garanties | Démarches | Coût",
   "read_time": "6 min",
   "excerpt": "Résumé 2 phrases pour la carte blog (max 180 caractères)",
   "html_body": "Contenu complet de l'article en HTML sémantique (balises <h2>, <h3>, <p>, <ul>, <li>, <table>, <strong>) d'environ 900-1200 mots, avec exemples chiffrés concrets, tableaux comparatifs, et 1-2 liens naturels vers https://simullemoine.fr"
@@ -37,7 +37,7 @@ Réponds UNIQUEMENT en JSON valide avec cette structure exacte :
 
 msg = client.messages.create(
     model="claude-sonnet-4-6",
-    max_tokens=4000,
+    max_tokens=8000,
     messages=[{"role": "user", "content": prompt}]
 )
 
@@ -58,7 +58,7 @@ article_html = f"""<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{article["title"]} | SimulLemoine</title>
   <meta name="description" content="{article["meta_description"]}">
-  <link rel="canonical" href="https://simullemoine.fr{slug}.html">
+  <link rel="canonical" href="https://simullemoine.fr/blog/{slug}.html">
   <style>
     body {{ font-family: system-ui, -apple-system, sans-serif; line-height: 1.75; color: #1e293b; max-width: 800px; margin: 0 auto; padding: 20px; background: #f8fafc; }}
     header {{ padding: 15px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 30px; }}
@@ -92,8 +92,8 @@ article_html = f"""<!DOCTYPE html>
       {article["html_body"]}
     </div>
     <div class="cta-box">
-      <h3>Simulez votre projet gratuitement</h3>
-      <p>Testez votre rendement net, votre fiscalité et votre cash-flow en 2 minutes.</p>
+      <h3>Estimez vos économies gratuitement</h3>
+      <p>Calculez en 30 secondes ce que vous pourriez économiser sur votre assurance de prêt.</p>
       <a href="https://simullemoine.fr" class="btn-primary">Lancer le simulateur →</a>
     </div>
   </main>
@@ -122,17 +122,23 @@ if "<!-- ARTICLES_LIST -->" in blog_html:
     with open("blog.html", "w", encoding="utf-8") as f:
         f.write(blog_html)
 
-# 5. Mettre à jour sitemap.xml
-if os.path.exists("sitemap.xml"):
-    with open("sitemap.xml", "r", encoding="utf-8") as f:
-        sitemap = f.read()
-    new_url = f"""  <url>
-    <loc>https://simullemoine.fr{slug}.html</loc>
-    <lastmod>{today.isoformat()}</lastmod>
-    <priority>0.7</priority>
-  </url>\n"""
-    sitemap = sitemap.replace("</urlset>", f"{new_url}</urlset>")
-    with open("sitemap.xml", "w", encoding="utf-8") as f:
-        f.write(sitemap)
+# 5. Reconstruire entièrement sitemap.xml à partir des fichiers présents
+base = "https://simullemoine.fr"
+urls = [f"  <url>\n    <loc>{base}/</loc>\n  </url>",
+        f"  <url>\n    <loc>{base}/blog</loc>\n  </url>"]
+
+for path in sorted(glob.glob("blog/*.html")):
+    name = os.path.basename(path)
+    if name == "index.html":
+        continue
+    with open(path, "r", encoding="utf-8") as f:
+        found = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"', f.read())
+    lastmod = f"\n    <lastmod>{found.group(1)}</lastmod>" if found else ""
+    urls.append(f"  <url>\n    <loc>{base}/blog/{name}</loc>{lastmod}\n  </url>")
+
+with open("sitemap.xml", "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(urls) + "\n</urlset>\n")
 
 print(f"Article généré : {article_path}")
