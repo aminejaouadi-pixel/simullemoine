@@ -16,23 +16,36 @@ mois_fr = ["janvier","février","mars","avril","mai","juin",
            "juillet","août","septembre","octobre","novembre","décembre"]
 date_fr = f"{today.day} {mois_fr[today.month-1]} {today.year}"
 
-prompt = f"""Tu es un expert en patrimoine, immobilier et fiscalité française.
-Tu rédiges des articles SEO de haute qualité pour le blog de simullemoine.fr (un simulateur gratuit d'économies sur l'assurance de prêt immobilier grâce à la loi Lemoine).
+prompt = f"""Tu es un rédacteur spécialiste de l'assurance emprunteur en France.
+Tu écris pour simullemoine.fr, un simulateur gratuit d'économies sur l'assurance de prêt immobilier (loi Lemoine).
+Lecteurs : primo-accédants, salariés et surtout indépendants. Nous sommes le {date_fr}.
 
 Articles déjà publiés (ne pas répéter ces sujets) :
 {existing_str}
 
-Choisis un sujet portant UNIQUEMENT sur l'assurance de prêt immobilier (assurance emprunteur) : loi Lemoine, changement d'assurance, refus de la banque, garanties, coût, questionnaire de santé, indépendants, primo-accédants. Génère un article complet prêt à publier. N'invente aucun chiffre, loi ou date ; présente les exemples chiffrés comme des hypothèses.
+Choisis UN sujet précis portant UNIQUEMENT sur l'assurance de prêt immobilier. Réponds à la question dès
+l'introduction, utilise des intertitres proches des questions des lecteurs et un style clair et concret.
+
+Fiabilité :
+- N'écris une loi, un seuil, un délai, une amende ou un numéro d'article que si tu en es certain ; sinon, ne l'écris pas.
+- Précise les conditions exactes (inférieur ou égal, par personne, encours cumulé, personne physique ou morale).
+- N'invente aucun chiffre de marché, témoignage, partenaire ou jurisprudence.
+- Présente les exemples chiffrés comme des hypothèses et vérifie les calculs, les âges et les dates.
+- Ne promets aucune économie et ne donne pas de conseil personnalisé.
+- Pour vérifier, renvoie le lecteur vers service-public.gouv.fr ou legifrance.gouv.fr, sans inventer d'adresse de page.
+
+Avant d'enregistrer, relis tout l'article : corrige les erreurs, les contradictions et les fautes,
+et supprime toute affirmation douteuse.
 
 Enregistre l'article avec l'outil publier_article, en respectant ces indications :
 {{
   "slug": "titre-en-minuscules-sans-accents-avec-tirets-{today.year}",
-  "title": "Titre accrocheur et optimisé SEO (max 65 caractères)",
-  "meta_description": "Meta description engageante 150-155 caractères avec mot-clé principal",
+  "title": "Titre optimisé SEO (max 65 caractères)",
+  "meta_description": "Meta description de 150-155 caractères avec le mot-clé principal",
   "category": "Loi Lemoine | Garanties | Démarches | Coût",
   "read_time": "6 min",
-  "excerpt": "Résumé 2 phrases pour la carte blog (max 180 caractères)",
-  "html_body": "Contenu complet de l'article en HTML sémantique (balises <h2>, <h3>, <p>, <ul>, <li>, <table>, <strong>) d'environ 900-1200 mots, avec exemples chiffrés concrets, tableaux comparatifs, et 1-2 liens naturels vers https://simullemoine.fr"
+  "excerpt": "Résumé en 2 phrases pour la carte blog (max 180 caractères)",
+  "html_body": "Article complet en HTML sémantique (<h2>, <h3>, <p>, <ul>, <li>, <table>, <strong>), environ 900-1200 mots, avec exemples chiffrés, tableaux comparatifs et 1-2 liens naturels vers https://simullemoine.fr"
 }}"""
 
 # Réponse structurée : l'API renvoie directement un dictionnaire, sans JSON à décoder
