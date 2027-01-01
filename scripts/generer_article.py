@@ -172,3 +172,58 @@ with open("sitemap.xml", "w", encoding="utf-8") as f:
             + "\n".join(urls) + "\n</urlset>\n")
 
 print(f"Article généré : {article_path}")
+
+# --- AJOUT : RELECTURE ET MAILLAGE INTERNE SUR 3 ANCIENS ARTICLES ---
+import random
+
+anciens_articles = [
+    p for p in sorted(glob.glob("blog/*.html"))
+    if os.path.basename(p) not in ("index.html", f"{slug}.html")
+]
+
+if anciens_articles:
+    catalogue_liens = []
+    for p in anciens_articles:
+        with open(p, "r", encoding="utf-8") as f:
+            t_match = re.search(r'<h1[^>]*>(.*?)</h1>', f.read(), re.DOTALL)
+        titre_art = re.sub(r'<[^>]+>', '', t_match.group(1)).strip() if t_match else os.path.basename(p)
+        catalogue_liens.append(f"- {titre_art} : /blog/{os.path.basename(p)}")
+
+    liste_urls = f"- {article['title']} : /blog/{slug}.html\n" + "\n".join(catalogue_liens)
+    articles_choisis = random.sample(anciens_articles, min(3, len(anciens_articles)))
+
+    for old_path in articles_choisis:
+        with open(old_path, "r", encoding="utf-8") as f:
+            old_html = f.read()
+
+        match_body = re.search(r'(<div class="article-content">)(.*?)(</div>\s*<div class="cta-box">)', old_html, re.DOTALL)
+        if not match_body:
+            continue
+
+        corps_actuel = match_body.group(2)
+
+        prompt_relecture = (
+            "Tu es un correcteur SEO strict. Voici le contenu HTML d'un ancien article de blog (uniquement l'intérieur de <div class=\"article-content\">).\n\n"
+            "RÈGLES ABSOLUES À RESPECTER :\n"
+            "1. NE REFORMULE AUCUNE PHRASE et ne change pas le style ni la structure HTML (<h2>, <h3>, <p>, <ul>, <table>).\n"
+            "2. Corrige uniquement les éventuelles fautes d'orthographe, de grammaire ou de frappe.\n"
+            f"3. Ajoute 1 lien interne (<a href=\"/blog/{slug}.html\">ancre naturelle</a>) vers notre tout nouvel article \"{article['title']}\" en t'appuyant sur des mots déjà présents dans le texte (ou en ajoutant une très courte incise naturelle de quelques mots si nécessaire). Si pertinent et qu'il y a moins de 3 liens internes dans l'article, tu peux ajouter 1 autre lien depuis la liste ci-dessous.\n"
+            f"4. N'invente aucune URL. Utilise uniquement celles de cette liste :\n{liste_urls}\n"
+            "5. Renvoie UNIQUEMENT le code HTML corrigé (sans balise markdown ni commentaire).\n\n"
+            f"Contenu HTML à corriger et mailler :\n{corps_actuel}"
+        )
+
+        rep_haiku = client.messages.create(
+            model="claude-haiku-4-5",
+            max_tokens=4500,
+            messages=[{"role": "user", "content": prompt_relecture}]
+        )
+
+        nouveau_corps = rep_haiku.content[0].text.strip()
+        nouveau_corps = re.sub(r'^```html\s*|\s*```$', '', nouveau_corps)
+
+        if len(nouveau_corps) > len(corps_actuel) * 0.85:
+            updated_html = old_html[:match_body.start(2)] + "\n" + nouveau_corps + "\n    " + old_html[match_body.end(2):]
+            with open(old_path, "w", encoding="utf-8") as f:
+                f.write(updated_html)
+            print(f"Ancien article relu et maillé : {old_path}")
