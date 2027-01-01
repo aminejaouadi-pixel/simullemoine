@@ -227,3 +227,78 @@ if anciens_articles:
             with open(old_path, "w", encoding="utf-8") as f:
                 f.write(updated_html)
             print(f"Ancien article relu et maillé : {old_path}")
+
+# --- AJOUT 2 : DONNÉES STRUCTURÉES GOOGLE, SOMMAIRE ET "À LIRE AUSSI" (0 CRÉDIT API) ---
+with open(article_path, "r", encoding="utf-8") as f:
+    page_html = f.read()
+
+# 1. Données structurées JSON-LD pour Google
+schema_json = json.dumps({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": article["title"],
+    "description": article["meta_description"],
+    "datePublished": today.isoformat(),
+    "dateModified": today.isoformat(),
+    "author": {"@type": "Organization", "name": "SimulLemoine", "url": "https://simullemoine.fr"},
+    "publisher": {"@type": "Organization", "name": "SimulLemoine", "url": "https://simullemoine.fr"},
+    "mainEntityOfPage": f"https://simullemoine.fr{slug}.html"
+}, ensure_ascii=False)
+
+schema_tag = f'  <script type="application/ld+json">{schema_json}</script>\n</head>'
+page_html = page_html.replace("</head>", schema_tag, 1)
+
+# 2. Sommaire cliquable automatique à partir des balises <h2>
+h2_matches = list(re.finditer(r'<h2([^>]*)>(.*?)</h2>', page_html, re.DOTALL))
+if len(h2_matches) >= 2:
+    liens_sommaire = []
+    for idx, m in enumerate(h2_matches, 1):
+        titre_h2 = re.sub(r'<[^>]+>', '', m.group(2)).strip()
+        ancre = f"section-{idx}"
+        ancien_h2 = m.group(0)
+        nouveau_h2 = f'<h2 id="{ancre}"{m.group(1)}>{m.group(2)}</h2>'
+        page_html = page_html.replace(ancien_h2, nouveau_h2, 1)
+        liens_sommaire.append(f'      <li><a href="#{ancre}" style="color:#0f766e;text-decoration:none;">{titre_h2}</a></li>')
+
+    bloc_sommaire = (
+        '    <nav class="toc-box" style="background:#f1f5f9;border-left:4px solid #0f766e;padding:16px 20px;margin:24px 0;border-radius:8px;">\n'
+        '      <strong style="display:block;margin-bottom:8px;color:#0f172a;">Sommaire de l\'article</strong>\n'
+        '      <ul style="margin:0;padding-left:20px;line-height:1.8;">\n'
+        + "\n".join(liens_sommaire) +
+        '\n      </ul>\n    </nav>\n'
+    )
+    page_html = page_html.replace('<div class="article-content">', f'{bloc_sommaire}    <div class="article-content">', 1)
+
+# 3. Encadré "À lire aussi" en bas de l'article
+autres_guides = [
+    p for p in sorted(glob.glob("blog/*.html"))
+    if os.path.basename(p) not in ("index.html", f"{slug}.html")
+]
+
+if autres_guides:
+    selection_guides = random.sample(autres_guides, min(3, len(autres_guides)))
+    items_guides = []
+    for g_path in selection_guides:
+        with open(g_path, "r", encoding="utf-8") as f:
+            t_m = re.search(r'<h1[^>]*>(.*?)</h1>', f.read(), re.DOTALL)
+        g_titre = re.sub(r'<[^>]+>', '', t_m.group(1)).strip() if t_m else os.path.basename(g_path)
+        items_guides.append(f'        <li style="margin-bottom:8px;"><a href="/blog/{os.path.basename(g_path)}" style="color:#0f766e;font-weight:500;">{g_titre}</a></li>')
+
+    bloc_lire_aussi = (
+        '    <section class="related-articles" style="margin-top:32px;padding-top:24px;border-top:1px solid #e2e8f0;">\n'
+        '      <h3 style="margin-top:0;color:#0f172a;">À lire aussi sur SimulLemoine</h3>\n'
+        '      <ul style="padding-left:20px;">\n'
+        + "\n".join(items_guides) +
+        '\n      </ul>\n    </section>\n'
+    )
+    page_html = page_html.replace('  </main>', f'{bloc_lire_aussi}  </main>', 1)
+
+with open(article_path, "w", encoding="utf-8") as f:
+    f.write(page_html)
+
+print("Optimisations SEO (JSON-LD, Sommaire, À lire aussi) ajoutées !")
+
+
+
+
+    
