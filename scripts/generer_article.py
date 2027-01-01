@@ -32,6 +32,7 @@ Fiabilité :
 - N'invente aucun chiffre de marché, témoignage, partenaire ou jurisprudence.
 - Présente les exemples chiffrés comme des hypothèses et vérifie les calculs, les âges et les dates.
 - Ne promets aucune économie et ne donne pas de conseil personnalisé.
+- Place une réponse directe en 2 phrases courtes juste sous chaque titre <h2> et limite tes tableaux comparatifs à 3 colonnes maximum pour viser la Position Zéro Google.
 - Pour vérifier, renvoie le lecteur vers service-public.gouv.fr ou legifrance.gouv.fr, sans inventer d'adresse de page.
 
 Avant d'enregistrer, relis tout l'article : corrige les erreurs, les contradictions et les fautes,
