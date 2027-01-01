@@ -319,6 +319,100 @@ with open(article_path, "w", encoding="utf-8") as f:
     f.write(html_fil)
 
 print("Schema Breadcrumb Google ajouté (design inchangé) !")
+# --- AJOUT 4 : DATE LASTMOD DYNAMIQUE, SITEMAP À JOUR, RSS.XML ET INDEXNOW (0 CRÉDIT API) ---
+import urllib.request
+
+site_root = "https://simullemoine.fr"
+blog_root = site_root + "/blog/"
+
+# 1. Mettre à jour la date de modification invisible sur les 3 anciens articles relus
+if 'articles_choisis' in locals() and articles_choisis:
+    for old_p in articles_choisis:
+        with open(old_p, "r", encoding="utf-8") as f:
+            c_old = f.read()
+        meta_mod = f'<meta name="last-modified" content="{today.isoformat()}">'
+        if 'name="last-modified"' in c_old:
+            c_old = re.sub(r'<meta name="last-modified" content="[^"]*">', meta_mod, c_old)
+        else:
+            c_old = c_old.replace("</head>", f"  {meta_mod}\n</head>", 1)
+        with open(old_p, "w", encoding="utf-8") as f:
+            f.write(c_old)
+
+# 2. Reconstruire sitemap.xml en prenant la date la plus récente (last-modified ou datetime)
+urls_finales = [
+    f"  <url>\n    <loc>{site_root}/</loc>\n  </url>",
+    f"  <url>\n    <loc>{site_root}/blog.html</loc>\n  </url>"
+]
+items_rss = []
+
+for path in sorted(glob.glob("blog/*.html"), reverse=True):
+    name = os.path.basename(path)
+    if name == "index.html":
+        continue
+    with open(path, "r", encoding="utf-8") as f:
+        html_p = f.read()
+
+    mod_match = re.search(r'<meta name="last-modified" content="(\d{4}-\d{2}-\d{2})"', html_p)
+    pub_match = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"', html_p)
+    date_maj = mod_match.group(1) if mod_match else (pub_match.group(1) if pub_match else "")
+    lastmod_xml = f"\n    <lastmod>{date_maj}</lastmod>" if date_maj else ""
+    article_url = blog_root + name
+    urls_finales.append(f"  <url>\n    <loc>{article_url}</loc>{lastmod_xml}\n  </url>")
+
+    # Préparer les 15 derniers articles pour le flux RSS
+    if len(items_rss) < 15:
+        t_rss = re.search(r'<h1[^>]*>(.*?)</h1>', html_p, re.DOTALL)
+        d_rss = re.search(r'<meta name="description" content="([^"]*)"', html_p)
+        titre_clean = re.sub(r'<[^>]+>', '', t_rss.group(1)).strip() if t_rss else name
+        desc_clean = d_rss.group(1) if d_rss else ""
+        items_rss.append(
+            f"    <item>\n"
+            f"      <title><![CDATA[{titre_clean}]]></title>\n"
+            f"      <link>{article_url}</link>\n"
+            f"      <guid>{article_url}</guid>\n"
+            f"      <description><![CDATA[{desc_clean}]]></description>\n"
+            f"    </item>"
+        )
+
+with open("sitemap.xml", "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(urls_finales) + "\n</urlset>\n")
+
+# 3. Générer le flux rss.xml à la racine du site
+with open("rss.xml", "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0">\n  <channel>\n'
+            '    <title>SimulLemoine — Guides Loi Lemoine &amp; Assurance Prêt</title>\n'
+            f'    <link>{site_root}</link>\n'
+            '    <description>Conseils et guides pratiques pour économiser sur votre assurance emprunteur.</description>\n'
+            '    <language>fr-fr</language>\n'
+            + "\n".join(items_rss) +
+            '\n  </channel>\n</rss>\n')
+
+# 4. Notifier instantanément Bing, DuckDuckGo et ChatGPT Search via IndexNow
+try:
+    indexnow_key = "8f4e2a1c9b7d4e6f8a3c1d5e9b2a7f4c"
+    urls_a_indexer = [f"{blog_root}{slug}.html", f"{site_root}/blog.html"]
+    if 'articles_choisis' in locals() and articles_choisis:
+        urls_a_indexer.extend([f"{blog_root}{os.path.basename(p)}" for p in articles_choisis])
+
+    payload = json.dumps({
+        "host": "simullemoine.fr",
+        "key": indexnow_key,
+        "keyLocation": f"{site_root}/{indexnow_key}.txt",
+        "urlList": urls_a_indexer
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://indexnow.org",
+        data=payload,
+        headers={"Content-Type": "application/json; charset=utf-8"}
+    )
+    urllib.request.urlopen(req, timeout=10)
+    print("IndexNow notifié avec succès (Bing / ChatGPT / DuckDuckGo) !")
+except Exception as e:
+    print(f"Notification IndexNow ignorée : {e}")
 
 
 
