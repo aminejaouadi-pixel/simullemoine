@@ -298,6 +298,28 @@ with open(article_path, "w", encoding="utf-8") as f:
     f.write(page_html)
 
 print("Optimisations SEO (JSON-LD, Sommaire, À lire aussi) ajoutées !")
+# --- AJOUT 3 : SCHEMA BREADCRUMB GOOGLE (INVISIBLE, 0 CHANGEMENT DESIGN) ---
+with open(article_path, "r", encoding="utf-8") as f:
+    html_fil = f.read()
+
+breadcrumb_schema = json.dumps({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://simullemoine.fr"},
+        {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://simullemoine.fr"},
+        {"@type": "ListItem", "position": 3, "name": article["title"], "item": f"https://simullemoine.fr/blog/{slug}.html"}
+    ]
+}, ensure_ascii=False)
+
+breadcrumb_tag = f'  <script type="application/ld+json">{breadcrumb_schema}</script>\n</head>'
+html_fil = html_fil.replace("</head>", breadcrumb_tag, 1)
+
+with open(article_path, "w", encoding="utf-8") as f:
+    f.write(html_fil)
+
+print("Schema Breadcrumb Google ajouté (design inchangé) !")
+
 
 
 
