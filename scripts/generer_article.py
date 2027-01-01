@@ -34,6 +34,7 @@ Fiabilité :
 - Ne promets aucune économie et ne donne pas de conseil personnalisé.
 - Place une réponse directe en 2 phrases courtes juste sous chaque titre <h2> et limite tes tableaux comparatifs à 3 colonnes maximum pour viser la Position Zéro Google.
 - Pour vérifier, renvoie le lecteur vers service-public.gouv.fr ou legifrance.gouv.fr, sans inventer d'adresse de page.
+- Si une nouveauté réglementaire officielle existe pour {today.year} sur service-public.gouv.fr ou legifrance.gouv.fr, traite-la en priorité ; sinon, choisis un sujet classique sans inventer de nouveauté.
 
 Avant d'enregistrer, relis tout l'article : corrige les erreurs, les contradictions et les fautes,
 et supprime toute affirmation douteuse.
