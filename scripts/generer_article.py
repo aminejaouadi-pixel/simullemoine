@@ -56,16 +56,24 @@ champs = ["slug", "title", "meta_description", "category", "read_time", "excerpt
 msg = client.messages.create(
     model="claude-sonnet-4-6",
     max_tokens=8000,
-    tools=[{
-        "name": "publier_article",
-        "description": "Enregistre l'article à publier.",
-        "input_schema": {
-            "type": "object",
-            "properties": {c: {"type": "string"} for c in champs},
-            "required": champs,
+    tools=[
+        {
+            "name": "publier_article",
+            "description": "Enregistre l'article à publier.",
+            "input_schema": {
+                "type": "object",
+                "properties": {c: {"type": "string"} for c in champs},
+                "required": champs,
+            },
         },
-    }],
-    tool_choice={"type": "tool", "name": "publier_article"},
+        {
+            "type": "web_search_20250305",
+            "name": "web_search",
+            "max_uses": 2,
+            "allowed_domains": ["service-public.gouv.fr", "legifrance.gouv.fr"]
+        }
+    ],
+    tool_choice={"type": "auto"},
     messages=[{"role": "user", "content": prompt}]
 )
 
