@@ -15,6 +15,50 @@ today = datetime.date.today()
 mois_fr = ["janvier","février","mars","avril","mai","juin",
            "juillet","août","septembre","octobre","novembre","décembre"]
 date_fr = f"{today.day} {mois_fr[today.month-1]} {today.year}"
+# --- RÉCUPÉRATION DES VRAIES RECHERCHES GOOGLE FR (GOOGLE AUTOCOMPLETE) ---
+import urllib.parse, urllib.request, random
+
+pistes_google = [
+    "assurance pret immobilier ",
+    "assurance emprunteur ",
+    "loi lemoine ",
+    "assurance pret auto entrepreneur ",
+    "assurance pret profession liberale ",
+    "changer assurance pret ",
+    "delegation assurance pret ",
+    "quotite assurance pret ",
+    "questionnaire sante assurance pret ",
+    "refus assurance pret ",
+    "taux assurance pret immobilier ",
+    "resiliation assurance emprunteur ",
+    "equivalence garantie assurance pret ",
+    "assurance pret fumeur ",
+    "assurance pret senior ",
+    "assurance pret sci ",
+    "assurance emprunteur comment ",
+    "assurance pret immobilier pourquoi ",
+    "assurance pret immobilier combien ",
+    "assurance pret immobilier quand "
+]
+
+base_suggest = "https://" + "suggestqueries" + ".google.com" + "/complete/search?client=firefox&hl=fr&gl=fr&q="
+
+suggestions_google = []
+
+for amorce in random.sample(pistes_google, 3):
+    try:
+        q = urllib.parse.quote(amorce)
+        req = urllib.request.Request(base_suggest + q, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if len(data) > 1:
+                suggestions_google.extend(data[1][:5])
+    except Exception:
+        pass
+
+suggestions_uniques = list(dict.fromkeys(suggestions_google))[:12]
+suggestions_str = "\n".join(f"- {s}" for s in suggestions_uniques) if suggestions_uniques else "- Aucune suggestion récupérée"
+print(f"Suggestions Google récupérées : {len(suggestions_uniques)}")
 
 prompt = f"""Tu es un rédacteur spécialiste de l'assurance emprunteur en France.
 Tu écris pour simullemoine.fr, un simulateur gratuit d'économies sur l'assurance de prêt immobilier (loi Lemoine).
@@ -22,6 +66,9 @@ Lecteurs : primo-accédants, salariés et surtout indépendants. Nous sommes le 
 
 Articles déjà publiés (ne pas répéter ces sujets) :
 {existing_str}
+Recherches réelles les plus tapées sur Google en France en ce moment (inspire-toi en priorité d'une de ces recherches si elle n'a pas encore été traitée) :
+{suggestions_str}
+
 
 Choisis UN sujet précis portant UNIQUEMENT sur l'assurance de prêt immobilier. Réponds à la question dès
 l'introduction, utilise des intertitres proches des questions des lecteurs et un style clair et concret.
