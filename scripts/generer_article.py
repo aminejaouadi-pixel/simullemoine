@@ -262,7 +262,18 @@ if anciens_articles:
         catalogue_liens.append(f"- {titre_art} : /blog/{os.path.basename(p)}")
 
     liste_urls = f"- {article['title']} : /blog/{slug}.html\n" + "\n".join(catalogue_liens)
-    articles_choisis = random.sample(anciens_articles, min(3, len(anciens_articles)))
+    mots_nouveau = set(re.findall(r'\w{5,}', article['title'].lower()))
+    anciens_tries = sorted(
+        anciens_articles,
+        key=lambda p: len(mots_nouveau & set(re.findall(r'\w{5,}', os.path.basename(p).lower()))),
+        reverse=True
+    )
+    articles_choisis = anciens_tries[:3]
+
+
+
+
+
 
     for old_path in articles_choisis:
         with open(old_path, "r", encoding="utf-8") as f:
