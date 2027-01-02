@@ -60,6 +60,17 @@ suggestions_uniques = list(dict.fromkeys(suggestions_google))[:12]
 suggestions_str = "\n".join(f"- {s}" for s in suggestions_uniques) if suggestions_uniques else "- Aucune suggestion récupérée"
 print(f"Suggestions Google récupérées : {len(suggestions_uniques)}")
 
+# Liste des anciens articles avec leurs URLs exactes pour le maillage sortant
+liens_existants = []
+for p in sorted(glob.glob("blog/*.html")):
+    if os.path.basename(p) != "index.html":
+        with open(p, "r", encoding="utf-8") as f:
+            t_m = re.search(r'<h1[^>]*>(.*?)</h1>', f.read(), re.DOTALL)
+        t_clean = re.sub(r'<[^>]+>', '', t_m.group(1)).strip() if t_m else os.path.basename(p)
+        liens_existants.append(f"- {t_clean} -> /blog/{os.path.basename(p)}")
+liens_existants_str = "\n".join(liens_existants) if liens_existants else "- Aucun article existant"
+
+
 prompt = f"""Tu es un rédacteur spécialiste de l'assurance emprunteur en France.
 Tu écris pour simullemoine.fr, un simulateur gratuit d'économies sur l'assurance de prêt immobilier (loi Lemoine).
 Lecteurs : primo-accédants, salariés et surtout indépendants. Nous sommes le {date_fr}.
@@ -68,6 +79,10 @@ Articles déjà publiés (ne pas répéter ces sujets) :
 {existing_str}
 Recherches réelles les plus tapées sur Google en France en ce moment (inspire-toi en priorité d'une de ces recherches si elle n'a pas encore été traitée) :
 {suggestions_str}
+
+Maillage interne obligatoire dans le texte :
+Insère naturellement 2 liens internes (<a href="/blog/...">ancre descriptive</a>) au milieu des paragraphes de ton article en choisissant uniquement parmi les URLs existantes ci-dessous (n'invente jamais d'URL) :
+{liens_existants_str}
 
 
 Choisis UN sujet précis portant UNIQUEMENT sur l'assurance de prêt immobilier. Réponds à la question dès
